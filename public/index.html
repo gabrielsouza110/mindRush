@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mind Rush — Desafio de Memória e Reflexos</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">✦</div>
+        <div>
+          <h1>Mind Rush</h1>
+          <p class="subtitle">Desafio de memória, velocidade e reflexos</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="playerSessionBar" class="player-session hidden">
+          <span class="player-badge">👤 <strong id="currentPlayerName">Jogador</strong></span>
+          <button type="button" id="logoutBtn" class="icon-btn" title="Trocar jogador">
+            Trocar
+          </button>
+        </div>
+        <div id="modeSelector" class="mode-selector" role="group" aria-label="Modo de dificuldade">
+          <button type="button" class="mode-btn active" data-mode="normal">Normal (4)</button>
+          <button type="button" class="mode-btn" data-mode="turbo">Turbo (6)</button>
+          <button type="button" class="mode-btn" data-mode="caos">Caos (9)</button>
+        </div>
+        <button type="button" id="soundToggleBtn" class="icon-btn" aria-pressed="true" title="Alternar som">
+          🔊 Som: On
+        </button>
+      </div>
+    </header>
+
+    <section id="loginView" class="login-view hidden" aria-label="Registro do jogador">
+      <div class="login-card">
+        <div class="login-seal" aria-hidden="true">✒️</div>
+        <h2>Registro do Jogador</h2>
+        <p class="login-desc">
+          Informe seu nome ou apelido para entrar na mesa do desafio e registrar seus recordes.
+        </p>
+
+        <form id="loginForm" class="login-form">
+          <label for="loginNameInput" class="login-label">Nome do jogador</label>
+          <input
+            id="loginNameInput"
+            type="text"
+            maxlength="20"
+            placeholder="Ex.: Maria, João, Capitão..."
+            autocomplete="nickname"
+            required
+          />
+          <p id="loginError" class="login-error hidden" role="alert"></p>
+          <button type="submit" id="loginSubmitBtn" class="primary-btn">Entrar no Desafio</button>
+        </form>
+      </div>
+    </section>
+
+    <main id="gameView" class="main-grid hidden">
+      <section class="game-panel" aria-label="Área do jogo">
+        <div class="hud-grid">
+          <div class="hud-card">
+            <span class="hud-label">Pontuação</span>
+            <strong id="scoreValue" class="hud-value">0</strong>
+          </div>
+          <div class="hud-card highlight-record">
+            <span class="hud-label">Recorde Local</span>
+            <strong id="recordValue" class="hud-value">0</strong>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">Nível</span>
+            <strong id="levelValue" class="hud-value">1</strong>
+            <span id="speedBadge" class="hud-sub">1.00x</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">Cronômetro</span>
+            <strong id="timerValue" class="hud-value">--.-s</strong>
+            <span id="reactionAvgValue" class="hud-sub">Reflexo: -- ms</span>
+          </div>
+        </div>
+
+        <div class="timer-track" aria-hidden="true">
+          <div id="timerBar" class="timer-fill"></div>
+        </div>
+
+        <div id="statusBanner" class="status-banner phase-idle" aria-live="polite">
+          <span id="statusText">Pronto para testar sua memória e seus reflexos?</span>
+          <span id="sequenceProgress" class="seq-progress"></span>
+        </div>
+
+        <div id="boardContainer" class="board-container mode-normal">
+          <div id="padGrid" class="pad-grid" role="group" aria-label="Botões de estímulo"></div>
+
+          <div id="overlayCard" class="overlay-card">
+            <div id="idleContent">
+              <h2>Como funciona</h2>
+              <ol class="how-to-list">
+                <li><strong>Observe:</strong> os botões iluminam em uma sequência aleatória.</li>
+                <li><strong>Memorize:</strong> a sequência desaparece rapidamente.</li>
+                <li><strong>Reproduza:</strong> clique nos botões (ou teclas <code>1–9</code>) antes do cronômetro zerar!</li>
+                <li><strong>Evolua:</strong> a cada nível, a sequência cresce e os estímulos ficam mais rápidos.</li>
+              </ol>
+              <button type="button" id="startBtn" class="primary-btn">Iniciar Desafio</button>
+              <p class="shortcut-hint">Dica: pressione <kbd>Espaço</kbd> para começar</p>
+            </div>
+
+            <div id="gameOverContent" class="hidden">
+              <div id="newRecordBanner" class="new-record-pill hidden">🏆 NOVO RECORDE LOCAL!</div>
+              <h2 id="gameOverTitle">Fim de Jogo!</h2>
+              <p id="gameOverReason" class="gameover-reason"></p>
+
+              <div class="summary-stats">
+                <div>
+                  <span>Pontos</span>
+                  <strong id="finalScore">0</strong>
+                </div>
+                <div>
+                  <span>Nível</span>
+                  <strong id="finalLevel">1</strong>
+                </div>
+                <div>
+                  <span>Reflexo médio</span>
+                  <strong id="finalReaction">0 ms</strong>
+                </div>
+              </div>
+
+              <form id="saveScoreForm" class="save-form">
+                <label for="playerNameInput" class="sr-only">Seu nome</label>
+                <input
+                  id="playerNameInput"
+                  type="text"
+                  maxlength="20"
+                  placeholder="Seu apelido para o ranking"
+                  autocomplete="nickname"
+                />
+                <button type="submit" id="saveScoreBtn" class="secondary-btn">Salvar no Ranking</button>
+              </form>
+              <p id="saveFeedback" class="save-feedback" aria-live="polite"></p>
+
+              <button type="button" id="retryBtn" class="primary-btn">Jogar Novamente</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ranking-panel" aria-label="Ranking local">
+        <div class="ranking-header">
+          <div>
+            <h2>Ranking Local</h2>
+            <p class="ranking-sub">Top 10 melhores pontuações salvas</p>
+          </div>
+          <button type="button" id="clearRankingBtn" class="ghost-btn" title="Limpar ranking local">
+            Limpar
+          </button>
+        </div>
+
+        <div id="rankingEmpty" class="ranking-empty">
+          Nenhuma pontuação registrada ainda. Jogue uma partida para inaugurar o placar!
+        </div>
+
+        <div class="ranking-table-wrap">
+          <table id="rankingTable" class="ranking-table hidden">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Jogador</th>
+                <th>Pts</th>
+                <th>Nível</th>
+                <th>Reflexo</th>
+                <th>Modo</th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
