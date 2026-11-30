@@ -153,7 +153,7 @@ const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === _
 
 if (isDirectExecution) {
   const port = Number(process.env.PORT || 3000);
-  const host = process.env.HOST || '127.0.0.1';
+  const host = process.env.HOST || '0.0.0.0';
   const { server } = createAppServer();
 
   server.listen(port, host, () => {

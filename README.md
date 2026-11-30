@@ -52,16 +52,12 @@ Nenhuma instalação de pacotes externos é necessária.
 npm start
 ```
 
-Por padrão, o servidor sobe em:
-
-```text
-http://127.0.0.1:3000
-```
+Por padrão, o servidor escuta em `0.0.0.0:3000` (acessível localmente em `http://localhost:3000`).
 
 Variáveis de ambiente opcionais:
 
 - `PORT` — porta do servidor (padrão: `3000`)
-- `HOST` — endereço de bind (padrão: `127.0.0.1`; use `0.0.0.0` em containers/nuvem)
+- `HOST` — endereço de bind (padrão: `0.0.0.0`)
 
 ## Como Jogar
 
@@ -93,6 +89,6 @@ npm test
 
 Para publicar em nuvem (Render, Railway, Fly.io) ou Docker:
 
-1. Defina `HOST=0.0.0.0` nas variáveis de ambiente (`PORT` costuma ser fornecida pela plataforma).
-2. Configure o comando de inicialização como `npm start` e o health check em `/api/health`.
+1. Configure o comando de build como `npm test` (ou deixe vazio), o comando de inicialização como `npm start` e o health check em `/api/health`.
+2. O servidor já escuta em `0.0.0.0` usando a `PORT` fornecida pela plataforma.
 3. Monte um volume persistente na pasta `data/` para preservar `data/ranking.json` entre reinicializações.
