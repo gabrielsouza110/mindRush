@@ -157,6 +157,6 @@ if (isDirectExecution) {
   const { server } = createAppServer();
 
   server.listen(port, host, () => {
-    console.log(`Mind Rush rodando em http://${host}:${port}`);
+    console.log(`Mind Rush rodando em http://localhost:3000`);
   });
 }

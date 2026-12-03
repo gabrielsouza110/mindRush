@@ -1,4 +1,10 @@
 import { ClientRouter } from '/router.js';
+import {
+  ACHIEVEMENTS,
+  loadPlayerProfile,
+  recordMatchResult,
+  getXpLevelInfo
+} from '/progression.js';
 
 const PAD_PALETTE = [
   { key: '1', label: 'Terracota', color: '#c85a32', freq: 329.63 },
@@ -112,9 +118,12 @@ const els = {
   loginError: document.getElementById('loginError'),
   loginSubmitBtn: document.getElementById('loginSubmitBtn'),
   modeButtons: [...document.querySelectorAll('.mode-btn')],
+  themeToggleBtn: document.getElementById('themeToggleBtn'),
   soundToggleBtn: document.getElementById('soundToggleBtn'),
   scoreValue: document.getElementById('scoreValue'),
+  streakBadge: document.getElementById('streakBadge'),
   recordValue: document.getElementById('recordValue'),
+  modeBestBadge: document.getElementById('modeBestBadge'),
   levelValue: document.getElementById('levelValue'),
   speedBadge: document.getElementById('speedBadge'),
   timerValue: document.getElementById('timerValue'),
@@ -133,29 +142,50 @@ const els = {
   gameOverReason: document.getElementById('gameOverReason'),
   finalScore: document.getElementById('finalScore'),
   finalLevel: document.getElementById('finalLevel'),
+  finalHits: document.getElementById('finalHits'),
+  finalStreak: document.getElementById('finalStreak'),
   finalReaction: document.getElementById('finalReaction'),
+  finalXp: document.getElementById('finalXp'),
+  unlockedAchievementsBox: document.getElementById('unlockedAchievementsBox'),
   saveScoreForm: document.getElementById('saveScoreForm'),
   playerNameInput: document.getElementById('playerNameInput'),
   saveScoreBtn: document.getElementById('saveScoreBtn'),
   saveFeedback: document.getElementById('saveFeedback'),
   startBtn: document.getElementById('startBtn'),
   retryBtn: document.getElementById('retryBtn'),
+  panelTabs: [...document.querySelectorAll('.panel-tab')],
+  tabPanels: {
+    ranking: document.getElementById('tabRanking'),
+    history: document.getElementById('tabHistory'),
+    stats: document.getElementById('tabStats'),
+    achievements: document.getElementById('tabAchievements')
+  },
   rankingEmpty: document.getElementById('rankingEmpty'),
   rankingTable: document.getElementById('rankingTable'),
   rankingBody: document.getElementById('rankingBody'),
-  clearRankingBtn: document.getElementById('clearRankingBtn')
+  clearRankingBtn: document.getElementById('clearRankingBtn'),
+  historyEmpty: document.getElementById('historyEmpty'),
+  historyList: document.getElementById('historyList'),
+  statsContent: document.getElementById('statsContent'),
+  achievementsSummary: document.getElementById('achievementsSummary'),
+  achievementsGrid: document.getElementById('achievementsGrid')
 };
 
 const sound = new SoundEngine();
 
 const state = {
   playerName: null,
+  profile: null,
   currentRoute: '/login',
+  activeTab: 'ranking',
   mode: 'normal',
   phase: 'idle', // idle | watch | hide | input | transition | gameover
   runId: 0,
   level: 1,
   score: 0,
+  hits: 0,
+  streak: 0,
+  maxStreak: 0,
   localRecord: 0,
   sequence: [],
   playerIndex: 0,
@@ -229,7 +259,13 @@ function setBanner(phaseClass, text, progress = '') {
 function updateHud() {
   const cfg = getLevelConfig(state.mode, state.level);
   els.scoreValue.textContent = String(state.score);
+  els.streakBadge.textContent =
+    state.streak >= 3 ? `🔥 Sequência: ${state.streak}` : `Sequência: ${state.streak}`;
   els.recordValue.textContent = String(Math.max(state.localRecord, state.score));
+
+  const modeBest = state.profile?.bestByMode?.[state.mode]?.score ?? 0;
+  els.modeBestBadge.textContent = `Seu recorde: ${Math.max(modeBest, state.score)}`;
+
   els.levelValue.textContent = String(state.level);
   els.speedBadge.textContent = `${cfg.speedMultiplier.toFixed(2)}x`;
 
@@ -355,6 +391,9 @@ function setMode(newMode) {
 
   state.level = 1;
   state.score = 0;
+  state.hits = 0;
+  state.streak = 0;
+  state.maxStreak = 0;
   state.reactionSamples = [];
   renderPads();
   updateHud();
@@ -376,12 +415,17 @@ async function startGame() {
 
   state.level = 1;
   state.score = 0;
+  state.hits = 0;
+  state.streak = 0;
+  state.maxStreak = 0;
   state.reactionSamples = [];
   state.scoreSaved = false;
 
   els.overlayCard.classList.add('hidden');
   els.idleContent.classList.add('hidden');
   els.gameOverContent.classList.add('hidden');
+  els.unlockedAchievementsBox.classList.add('hidden');
+  els.unlockedAchievementsBox.innerHTML = '';
   els.saveFeedback.textContent = '';
   els.saveFeedback.className = 'save-feedback';
   els.saveScoreBtn.disabled = false;
@@ -457,8 +501,13 @@ async function handlePadInput(padIndex) {
   state.reactionSamples.push(stepReactionMs);
   flashPad(padIndex, 170, 'pressed');
 
+  state.hits += 1;
+  state.streak += 1;
+  state.maxStreak = Math.max(state.maxStreak, state.streak);
+
   const modeCfg = MODES[state.mode];
-  const stepPoints = Math.round((50 + state.level * 15) * modeCfg.scoreMultiplier);
+  const streakBonus = Math.min(state.streak - 1, 10) * 5;
+  const stepPoints = Math.round((50 + state.level * 15 + streakBonus) * modeCfg.scoreMultiplier);
   state.score += stepPoints;
   state.playerIndex += 1;
 
@@ -520,11 +569,53 @@ function handleGameOver(reasonText, mistakeInfo) {
   const avgMs = getAverageReactionMs();
   const beatRecord = state.score > state.localRecord && state.score > 0;
 
+  let xpEarned = 0;
+  let newlyUnlocked = [];
+  if (state.playerName) {
+    const result = recordMatchResult(state.playerName, {
+      mode: state.mode,
+      score: state.score,
+      level: state.level,
+      hits: state.hits,
+      maxStreak: state.maxStreak,
+      avgReactionMs: avgMs
+    });
+    state.profile = result.profile;
+    xpEarned = result.xpEarned;
+    newlyUnlocked = result.newlyUnlocked;
+    renderProfilePanels();
+    updateHud();
+  }
+
   els.finalScore.textContent = String(state.score);
   els.finalLevel.textContent = String(state.level);
-  els.finalReaction.textContent = `${avgMs} ms`;
+  els.finalHits.textContent = String(state.hits);
+  els.finalStreak.textContent = String(state.maxStreak);
+  els.finalReaction.textContent = avgMs > 0 ? `${avgMs} ms` : '--';
+  els.finalXp.textContent = `+${xpEarned}`;
   els.gameOverReason.textContent = reasonText;
   els.newRecordBanner.classList.toggle('hidden', !beatRecord);
+
+  els.unlockedAchievementsBox.innerHTML = '';
+  if (newlyUnlocked.length > 0) {
+    const title = document.createElement('div');
+    title.className = 'unlocked-title';
+    title.textContent = 'Conquistas desbloqueadas nesta partida!';
+
+    const chips = document.createElement('div');
+    chips.className = 'unlocked-chips';
+    newlyUnlocked.forEach((ach) => {
+      const chip = document.createElement('span');
+      chip.className = 'unlocked-chip';
+      chip.textContent = `${ach.icon} ${ach.title}`;
+      chips.appendChild(chip);
+    });
+
+    els.unlockedAchievementsBox.append(title, chips);
+    els.unlockedAchievementsBox.classList.remove('hidden');
+  } else {
+    els.unlockedAchievementsBox.classList.add('hidden');
+  }
 
   const preferredName = state.playerName || localStorage.getItem('mindRushPlayerName') || '';
   if (preferredName) {
@@ -657,6 +748,161 @@ async function handleClearRanking() {
   }
 }
 
+function switchTab(tabId) {
+  if (!els.tabPanels[tabId]) return;
+  state.activeTab = tabId;
+
+  els.panelTabs.forEach((btn) => {
+    const isActive = btn.dataset.tab === tabId;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+
+  Object.entries(els.tabPanels).forEach(([key, panel]) => {
+    panel.classList.toggle('hidden', key !== tabId);
+  });
+}
+
+function renderHistory() {
+  const history = state.profile?.history || [];
+  if (history.length === 0) {
+    els.historyEmpty.classList.remove('hidden');
+    els.historyList.classList.add('hidden');
+    els.historyList.innerHTML = '';
+    return;
+  }
+
+  els.historyEmpty.classList.add('hidden');
+  els.historyList.classList.remove('hidden');
+  els.historyList.innerHTML = '';
+
+  history.forEach((item) => {
+    const li = document.createElement('li');
+    li.className = 'history-item';
+
+    const main = document.createElement('div');
+    main.className = 'history-main';
+
+    const modeTag = document.createElement('span');
+    modeTag.className = 'mode-tag';
+    modeTag.textContent = MODES[item.mode]?.label || item.mode;
+
+    const scoreStrong = document.createElement('strong');
+    scoreStrong.textContent = `${item.score} pts • Nível ${item.level}`;
+
+    main.append(modeTag, scoreStrong);
+
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    const reactionText = item.avgReactionMs > 0 ? `${item.avgReactionMs} ms` : '--';
+    meta.textContent = `${item.hits} acertos • ${reactionText}`;
+
+    li.append(main, meta);
+    els.historyList.appendChild(li);
+  });
+}
+
+function renderStats() {
+  const profile = state.profile || loadPlayerProfile(state.playerName);
+  const xpInfo = getXpLevelInfo(profile.xp);
+
+  els.statsContent.innerHTML = '';
+
+  const xpCard = document.createElement('div');
+  xpCard.className = 'xp-card';
+  const xpHeader = document.createElement('div');
+  xpHeader.className = 'xp-header';
+  const xpTitle = document.createElement('strong');
+  xpTitle.textContent = `Nível de Experiência ${xpInfo.rank}`;
+  const xpNumbers = document.createElement('span');
+  xpNumbers.textContent = `${xpInfo.currentLevelXp} / ${xpInfo.nextLevelXp} XP (${xpInfo.xp} total)`;
+  xpHeader.append(xpTitle, xpNumbers);
+
+  const xpTrack = document.createElement('div');
+  xpTrack.className = 'xp-track';
+  const xpFill = document.createElement('div');
+  xpFill.className = 'xp-fill';
+  xpFill.style.width = `${xpInfo.progressPct}%`;
+  xpTrack.appendChild(xpFill);
+  xpCard.append(xpHeader, xpTrack);
+
+  const statsGrid = document.createElement('div');
+  statsGrid.className = 'stats-grid';
+  const statItems = [
+    ['Partidas', String(profile.matchesPlayed)],
+    ['Total de Acertos', String(profile.totalHits)],
+    ['Melhor Sequência', String(profile.bestStreak)],
+    ['Melhor Reflexo', profile.bestReactionMs ? `${profile.bestReactionMs} ms` : '--']
+  ];
+  statItems.forEach(([label, value]) => {
+    const box = document.createElement('div');
+    box.className = 'stat-box';
+    const span = document.createElement('span');
+    span.textContent = label;
+    const strong = document.createElement('strong');
+    strong.textContent = value;
+    box.append(span, strong);
+    statsGrid.appendChild(box);
+  });
+
+  const recordsList = document.createElement('div');
+  recordsList.className = 'mode-records-list';
+  Object.values(MODES).forEach((modeCfg) => {
+    const rec = profile.bestByMode?.[modeCfg.id] || { score: 0, level: 0 };
+    const row = document.createElement('div');
+    row.className = 'mode-record-row';
+    const left = document.createElement('span');
+    left.textContent = `Recorde ${modeCfg.label} (${modeCfg.padCount} botões)`;
+    const right = document.createElement('strong');
+    right.textContent = `${rec.score} pts (Nv ${rec.level})`;
+    row.append(left, right);
+    recordsList.appendChild(row);
+  });
+
+  els.statsContent.append(xpCard, statsGrid, recordsList);
+}
+
+function renderAchievements() {
+  const unlocked = new Set(state.profile?.achievements || []);
+  els.achievementsSummary.textContent = `${unlocked.size} de ${ACHIEVEMENTS.length} medalhas desbloqueadas`;
+  els.achievementsGrid.innerHTML = '';
+
+  ACHIEVEMENTS.forEach((ach) => {
+    const isUnlocked = unlocked.has(ach.id);
+    const card = document.createElement('div');
+    card.className = `achievement-card${isUnlocked ? '' : ' locked'}`;
+
+    const icon = document.createElement('span');
+    icon.className = 'achievement-icon';
+    icon.textContent = isUnlocked ? ach.icon : '🔒';
+
+    const info = document.createElement('div');
+    info.className = 'achievement-info';
+    const title = document.createElement('strong');
+    title.textContent = ach.title;
+    const desc = document.createElement('p');
+    desc.textContent = ach.description;
+    info.append(title, desc);
+
+    card.append(icon, info);
+    els.achievementsGrid.appendChild(card);
+  });
+}
+
+function renderProfilePanels() {
+  renderHistory();
+  renderStats();
+  renderAchievements();
+}
+
+function applyTheme(themeName) {
+  const isDark = themeName === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  localStorage.setItem('mindRushTheme', isDark ? 'dark' : 'light');
+  els.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+  els.themeToggleBtn.textContent = isDark ? '☀️ Tema: Noturno' : '🕯️ Tema: Pergaminho';
+}
+
 const router = new ClientRouter();
 
 function resetToIdleBoard() {
@@ -668,6 +914,9 @@ function resetToIdleBoard() {
   state.phase = 'idle';
   state.level = 1;
   state.score = 0;
+  state.hits = 0;
+  state.streak = 0;
+  state.maxStreak = 0;
   state.sequence = [];
   state.playerIndex = 0;
   state.reactionSamples = [];
@@ -712,11 +961,13 @@ router
   })
   .on('/jogo', () => {
     state.currentRoute = '/jogo';
+    state.profile = state.playerName ? loadPlayerProfile(state.playerName) : null;
     updateSessionUI();
     els.loginView.classList.add('hidden');
     els.gameView.classList.remove('hidden');
     renderPads();
     updateHud();
+    renderProfilePanels();
     fetchRanking();
   });
 
@@ -787,6 +1038,15 @@ els.modeButtons.forEach((btn) => {
   btn.addEventListener('click', () => setMode(btn.dataset.mode));
 });
 
+els.themeToggleBtn.addEventListener('click', () => {
+  const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+});
+
+els.panelTabs.forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => switchTab(tabBtn.dataset.tab));
+});
+
 els.soundToggleBtn.addEventListener('click', () => {
   sound.enabled = !sound.enabled;
   els.soundToggleBtn.setAttribute('aria-pressed', String(sound.enabled));
@@ -823,4 +1083,5 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
+applyTheme(localStorage.getItem('mindRushTheme') || 'light');
 initApp();

@@ -29,6 +29,9 @@
           <button type="button" class="mode-btn" data-mode="turbo">Turbo (6)</button>
           <button type="button" class="mode-btn" data-mode="caos">Caos (9)</button>
         </div>
+        <button type="button" id="themeToggleBtn" class="icon-btn" aria-pressed="false" title="Alternar tema">
+          🕯️ Tema: Pergaminho
+        </button>
         <button type="button" id="soundToggleBtn" class="icon-btn" aria-pressed="true" title="Alternar som">
           🔊 Som: On
         </button>
@@ -65,10 +68,12 @@
           <div class="hud-card">
             <span class="hud-label">Pontuação</span>
             <strong id="scoreValue" class="hud-value">0</strong>
+            <span id="streakBadge" class="hud-sub">Sequência: 0</span>
           </div>
           <div class="hud-card highlight-record">
             <span class="hud-label">Recorde Local</span>
             <strong id="recordValue" class="hud-value">0</strong>
+            <span id="modeBestBadge" class="hud-sub">Seu recorde: 0</span>
           </div>
           <div class="hud-card">
             <span class="hud-label">Nível</span>
@@ -122,10 +127,24 @@
                   <strong id="finalLevel">1</strong>
                 </div>
                 <div>
+                  <span>Acertos</span>
+                  <strong id="finalHits">0</strong>
+                </div>
+                <div>
+                  <span>Melhor Combo</span>
+                  <strong id="finalStreak">0</strong>
+                </div>
+                <div>
                   <span>Reflexo médio</span>
                   <strong id="finalReaction">0 ms</strong>
                 </div>
+                <div>
+                  <span>XP Ganho</span>
+                  <strong id="finalXp">+0</strong>
+                </div>
               </div>
+
+              <div id="unlockedAchievementsBox" class="unlocked-box hidden" aria-live="polite"></div>
 
               <form id="saveScoreForm" class="save-form">
                 <label for="playerNameInput" class="sr-only">Seu nome</label>
@@ -146,35 +165,77 @@
         </div>
       </section>
 
-      <aside class="ranking-panel" aria-label="Ranking local">
-        <div class="ranking-header">
-          <div>
-            <h2>Ranking Local</h2>
-            <p class="ranking-sub">Top 10 melhores pontuações salvas</p>
+      <aside class="ranking-panel" aria-label="Painel do jogador e ranking">
+        <div class="panel-tabs" role="tablist" aria-label="Seções do painel">
+          <button type="button" class="panel-tab active" data-tab="ranking" role="tab" aria-selected="true">Ranking</button>
+          <button type="button" class="panel-tab" data-tab="history" role="tab" aria-selected="false">Histórico</button>
+          <button type="button" class="panel-tab" data-tab="stats" role="tab" aria-selected="false">Estatísticas</button>
+          <button type="button" class="panel-tab" data-tab="achievements" role="tab" aria-selected="false">Conquistas</button>
+        </div>
+
+        <div id="tabRanking" class="tab-content" role="tabpanel">
+          <div class="ranking-header">
+            <div>
+              <h2>Ranking Local</h2>
+              <p class="ranking-sub">Top 10 recordes por jogador</p>
+            </div>
+            <button type="button" id="clearRankingBtn" class="ghost-btn" title="Limpar ranking local">
+              Limpar
+            </button>
           </div>
-          <button type="button" id="clearRankingBtn" class="ghost-btn" title="Limpar ranking local">
-            Limpar
-          </button>
+
+          <div id="rankingEmpty" class="ranking-empty">
+            Nenhuma pontuação registrada ainda. Jogue uma partida para inaugurar o placar!
+          </div>
+
+          <div class="ranking-table-wrap">
+            <table id="rankingTable" class="ranking-table hidden">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jogador</th>
+                  <th>Pts</th>
+                  <th>Nível</th>
+                  <th>Reflexo</th>
+                  <th>Modo</th>
+                </tr>
+              </thead>
+              <tbody id="rankingBody"></tbody>
+            </table>
+          </div>
         </div>
 
-        <div id="rankingEmpty" class="ranking-empty">
-          Nenhuma pontuação registrada ainda. Jogue uma partida para inaugurar o placar!
+        <div id="tabHistory" class="tab-content hidden" role="tabpanel">
+          <div class="ranking-header">
+            <div>
+              <h2>Histórico Recente</h2>
+              <p class="ranking-sub">Últimas 15 partidas salvas localmente</p>
+            </div>
+          </div>
+          <div id="historyEmpty" class="ranking-empty">
+            Jogue uma partida para ver seu histórico aqui.
+          </div>
+          <ul id="historyList" class="history-list hidden"></ul>
         </div>
 
-        <div class="ranking-table-wrap">
-          <table id="rankingTable" class="ranking-table hidden">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Jogador</th>
-                <th>Pts</th>
-                <th>Nível</th>
-                <th>Reflexo</th>
-                <th>Modo</th>
-              </tr>
-            </thead>
-            <tbody id="rankingBody"></tbody>
-          </table>
+        <div id="tabStats" class="tab-content hidden" role="tabpanel">
+          <div class="ranking-header">
+            <div>
+              <h2>Estatísticas</h2>
+              <p class="ranking-sub">Progresso e recordes pessoais</p>
+            </div>
+          </div>
+          <div id="statsContent" class="stats-content"></div>
+        </div>
+
+        <div id="tabAchievements" class="tab-content hidden" role="tabpanel">
+          <div class="ranking-header">
+            <div>
+              <h2>Conquistas</h2>
+              <p id="achievementsSummary" class="ranking-sub">0 de 8 medalhas desbloqueadas</p>
+            </div>
+          </div>
+          <div id="achievementsGrid" class="achievements-grid"></div>
         </div>
       </aside>
     </main>
