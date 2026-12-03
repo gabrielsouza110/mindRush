@@ -113,7 +113,7 @@ function isBetterRecord(candidate, existing) {
 }
 
 /**
- * Persistent JSON-backed store for local Mind Rush rankings.
+ * Persistent JSON-backed store for local Synapse rankings.
  */
 export class RankingStore {
   /**

@@ -617,7 +617,7 @@ function handleGameOver(reasonText, mistakeInfo) {
     els.unlockedAchievementsBox.classList.add('hidden');
   }
 
-  const preferredName = state.playerName || localStorage.getItem('mindRushPlayerName') || '';
+  const preferredName = state.playerName || localStorage.getItem('synapsePlayerName') || '';
   if (preferredName) {
     els.playerNameInput.value = preferredName;
   }
@@ -690,7 +690,7 @@ async function handleSaveScore(event) {
 
   const rawName = els.playerNameInput.value.trim();
   if (rawName) {
-    localStorage.setItem('mindRushPlayerName', rawName);
+    localStorage.setItem('synapsePlayerName', rawName);
   }
 
   els.saveScoreBtn.disabled = true;
@@ -898,7 +898,7 @@ function renderProfilePanels() {
 function applyTheme(themeName) {
   const isDark = themeName === 'dark';
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-  localStorage.setItem('mindRushTheme', isDark ? 'dark' : 'light');
+  localStorage.setItem('synapseTheme', isDark ? 'dark' : 'light');
   els.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
   els.themeToggleBtn.textContent = isDark ? '☀️ Tema: Noturno' : '🕯️ Tema: Pergaminho';
 }
@@ -956,7 +956,7 @@ router
     els.loginView.classList.remove('hidden');
     els.gameView.classList.add('hidden');
     els.loginError.classList.add('hidden');
-    els.loginNameInput.value = localStorage.getItem('mindRushPlayerName') || '';
+    els.loginNameInput.value = localStorage.getItem('synapsePlayerName') || '';
     els.loginNameInput.focus();
   })
   .on('/jogo', () => {
@@ -997,7 +997,7 @@ async function handleLogin(event) {
     }
 
     state.playerName = data.player.name;
-    localStorage.setItem('mindRushPlayerName', state.playerName);
+    localStorage.setItem('synapsePlayerName', state.playerName);
     router.navigate('/jogo');
   } catch (error) {
     els.loginError.textContent = error.message;
@@ -1083,5 +1083,5 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-applyTheme(localStorage.getItem('mindRushTheme') || 'light');
+applyTheme(localStorage.getItem('synapseTheme') || 'light');
 initApp();

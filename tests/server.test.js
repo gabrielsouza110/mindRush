@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createAppServer } from '../src/server.js';
 
 async function startTestServer() {
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mind-rush-http-'));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'synapse-http-'));
   const rankingFile = path.join(tempDir, 'ranking.json');
   const { server } = createAppServer({ rankingFile });
 
@@ -35,7 +35,7 @@ test('HTTP server serves HTML, health, and ranking CRUD endpoints', async () => 
     assert.equal(indexRes.status, 200);
     assert.match(indexRes.headers.get('content-type') || '', /text\/html/);
     const html = await indexRes.text();
-    assert.match(html, /Mind Rush/);
+    assert.match(html, /Synapse/);
 
     const emptyRankingRes = await fetch(`${ctx.baseUrl}/api/ranking`);
     assert.equal(emptyRankingRes.status, 200);
@@ -105,7 +105,7 @@ test('HTTP server handles player login, session cookie, logout, and client route
     });
     assert.equal(loginRes.status, 200);
     const setCookie = loginRes.headers.get('set-cookie') || '';
-    assert.match(setCookie, /mind_rush_player=/);
+    assert.match(setCookie, /synapse_player=/);
     const cookiePair = setCookie.split(';')[0];
     assert.deepEqual(await loginRes.json(), {
       authenticated: true,

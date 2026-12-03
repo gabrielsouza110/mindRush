@@ -103,7 +103,7 @@ async function serveStaticFile(reqPath, publicDir, res) {
 }
 
 /**
- * Creates the HTTP server for Mind Rush.
+ * Creates the HTTP server for Synapse.
  * @param {{ publicDir?: string, rankingFile?: string }} [options]
  */
 export function createAppServer(options = {}) {
@@ -113,7 +113,7 @@ export function createAppServer(options = {}) {
 
   const apiRouter = new Router();
   apiRouter.get('/health', (_req, res) => {
-    sendJson(res, 200, { status: 'ok', app: 'Mind Rush' });
+    sendJson(res, 200, { status: 'ok', app: 'Synapse' });
   });
   apiRouter.use('/auth', createAuthRouter());
   apiRouter.use('/ranking', createRankingRouter(store));
@@ -157,6 +157,6 @@ if (isDirectExecution) {
   const { server } = createAppServer();
 
   server.listen(port, host, () => {
-    console.log(`Mind Rush rodando em http://localhost:3000`);
+    console.log(`Synapse rodando em http://localhost:3000`);
   });
 }

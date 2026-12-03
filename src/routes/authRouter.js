@@ -1,7 +1,7 @@
 import { Router } from '../router.js';
 import { sanitizePlayerName } from '../rankingStore.js';
 
-export const PLAYER_COOKIE_NAME = 'mind_rush_player';
+export const PLAYER_COOKIE_NAME = 'synapse_player';
 
 /**
  * Parses an HTTP Cookie header string into a key-value map.

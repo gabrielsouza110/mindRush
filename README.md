@@ -1,10 +1,10 @@
-# Mind Rush — Desafio de Memória e Reflexos
+# Synapse — Desafio de Memória e Reflexos
 
 Jogo web construído com **Node.js** (sem dependências externas) que combina memória, velocidade e reflexos. O sistema ilumina sequências aleatórias de estímulos, oculta a sequência e desafia o jogador a reproduzi-la antes que o cronômetro chegue a zero.
 
 ## Funcionalidades
 
-- **Login simples por nome de jogador**: registro via tela `/login` (com roteamento no cliente e no servidor via `Router`) e sessão em cookie `HttpOnly` (`mind_rush_player`), com opção de trocar de jogador.
+- **Login simples por nome de jogador**: registro via tela `/login` (com roteamento no cliente e no servidor via `Router`) e sessão em cookie `HttpOnly` (`synapse_player`), com opção de trocar de jogador.
 - **3 modos de dificuldade**:
   - `Normal` (4 botões — 2×2)
   - `Turbo` (6 botões — 3×2)

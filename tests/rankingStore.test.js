@@ -10,7 +10,7 @@ import {
 } from '../src/rankingStore.js';
 
 async function createTempFile() {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mind-rush-store-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'synapse-store-'));
   return {
     dir,
     filePath: path.join(dir, 'ranking.json')

@@ -1,5 +1,5 @@
 export const MAX_HISTORY_ITEMS = 15;
-const STORAGE_PREFIX = 'mindRushProfile:';
+const STORAGE_PREFIX = 'synapseProfile:';
 
 export const ACHIEVEMENTS = [
   {

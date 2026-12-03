@@ -1,7 +1,7 @@
 {
-  "name": "mind-rush",
+  "name": "synapse",
   "version": "1.0.0",
-  "description": "Mind Rush — Desafio de memória e reflexos em Node.js",
+  "description": "Synapse — Desafio de memória e reflexos em Node.js",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
